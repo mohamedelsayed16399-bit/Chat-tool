@@ -3697,5 +3697,16 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<!-- زر تثبيت التطبيق (PWA) -->
+<button id="pwa-install-btn" hidden>تثبيت التطبيق</button>
+<div id="pwa-install-help" hidden>
+  <p><strong>تثبيت يدوي:</strong></p>
+  <ul>
+    <li>أندرويد (Chrome): قائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+    <li>آيفون (Safari): زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</li>
+    <li>كمبيوتر (Chrome/Edge): أيقونة التثبيت في شريط العنوان ← «تثبيت».</li>
+  </ul>
+</div>
+<script src="./install.js" defer></script>
 </body>
 </html>
