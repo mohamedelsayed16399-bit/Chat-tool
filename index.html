@@ -1107,6 +1107,12 @@
 </div>
 
 <script id="mainScript">
+const safeLS=(()=>{const mem={};let real=null;try{real=window.localStorage;real.setItem('__t','1');real.removeItem('__t');}catch(e){real=null;}
+return{getItem(k){try{return real?real.getItem(k):(k in mem?mem[k]:null)}catch(e){return k in mem?mem[k]:null}},
+setItem(k,v){try{if(real)real.setItem(k,String(v));else mem[k]=String(v)}catch(e){mem[k]=String(v)}},
+removeItem(k){try{if(real)real.removeItem(k)}catch(e){}delete mem[k]},
+get length(){try{return real?real.length:Object.keys(mem).length}catch(e){return Object.keys(mem).length}},
+key(i){try{return real?real.key(i):(Object.keys(mem)[i]||null)}catch(e){return Object.keys(mem)[i]||null}}};})();
 const PRISTINE_HTML = document.documentElement.outerHTML;
 const fileInput = document.getElementById('fileInput');
 const dropZone = document.getElementById('dropZone');
@@ -1437,7 +1443,7 @@ voiceAnalyzeBtn.addEventListener('click', ()=>{
 });
 
 // Dark mode
-const savedTheme = localStorage.getItem('wa-viewer-theme');
+const savedTheme = safeLS.getItem('wa-viewer-theme');
 const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
 if(savedTheme === 'dark' || (!savedTheme && prefersDark)){
   document.body.classList.add('dark');
@@ -1446,7 +1452,7 @@ if(savedTheme === 'dark' || (!savedTheme && prefersDark)){
 themeToggle.addEventListener('click', ()=>{
   const isDark = document.body.classList.toggle('dark');
   themeToggle.textContent = isDark ? '☀️' : '🌙';
-  try{ localStorage.setItem('wa-viewer-theme', isDark ? 'dark' : 'light'); }catch(e){}
+  try{ safeLS.setItem('wa-viewer-theme', isDark ? 'dark' : 'light'); }catch(e){}
 });
 
 // Keyboard shortcut: "/" or Ctrl/Cmd+F focuses the search box while a chat is open
@@ -1474,11 +1480,11 @@ const FONT_SIZES = {small:'12.8px', medium:'14.2px', large:'16px'};
 
 function loadSettings(){
   try{
-    return JSON.parse(localStorage.getItem('wa-viewer-settings')) || {accent:0, fontSize:'medium'};
+    return JSON.parse(safeLS.getItem('wa-viewer-settings')) || {accent:0, fontSize:'medium'};
   }catch(e){ return {accent:0, fontSize:'medium'}; }
 }
 function saveSettings(s){
-  try{ localStorage.setItem('wa-viewer-settings', JSON.stringify(s)); }catch(e){}
+  try{ safeLS.setItem('wa-viewer-settings', JSON.stringify(s)); }catch(e){}
 }
 function applySettings(s){
   const a = ACCENTS[s.accent] || ACCENTS[0];
@@ -1566,7 +1572,7 @@ importStarredBackupInput.addEventListener('change', async (e)=>{
   try{
     const text = await file.text();
     const data = JSON.parse(text);
-    if(!Array.isArray(data.starred)){
+    if(!data || typeof data !== 'object' || !Array.isArray(data.starred)){
       showTempNotice('ملف النسخة الاحتياطية مش بالشكل المتوقع.');
       return;
     }
@@ -1579,7 +1585,6 @@ importStarredBackupInput.addEventListener('change', async (e)=>{
     renderMessages();
     showTempNotice(`تم استيراد ${data.starred.length} رسالة مميزة.`);
   } catch(err){
-    console.error(err);
     showTempNotice('تعذر قراءة ملف النسخة الاحتياطية.');
   }
 });
@@ -2551,13 +2556,13 @@ function hashText(str){
 }
 function loadStarred(){
   try{
-    const raw = localStorage.getItem(storageKey);
+    const raw = safeLS.getItem(storageKey);
     starredIds = new Set(raw ? JSON.parse(raw) : []);
   }catch(e){ starredIds = new Set(); }
 }
 function saveStarred(){
   try{
-    localStorage.setItem(storageKey, JSON.stringify([...starredIds]));
+    safeLS.setItem(storageKey, JSON.stringify([...starredIds]));
   }catch(e){ /* storage unavailable, ignore */ }
 }
 
