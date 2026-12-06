@@ -1275,8 +1275,13 @@ function checkEncodingIssues(text){
 }
 
 function showTempFileNotice(msg){
-  errorBox.innerHTML = `<div class="error-box" style="background:#fff4d6;color:#8b6d1c;">${msg}</div>`;
-  setTimeout(()=>{ if(errorBox.innerHTML.includes(msg)) errorBox.innerHTML = ''; }, 5000);
+  const d = document.createElement('div');
+  d.className = 'error-box';
+  d.style.background = '#fff4d6';
+  d.style.color = '#8b6d1c';
+  d.textContent = msg;
+  errorBox.replaceChildren(d);
+  setTimeout(()=>{ if(d.isConnected) d.remove(); }, 5000);
 }
 
 starredBtn.addEventListener('click', ()=>{
@@ -3033,8 +3038,18 @@ resetBtn.addEventListener('click', ()=>{
   revokeMediaUrls();
 });
 
-function showError(msg){
-  errorBox.innerHTML = `<div class="error-box">${msg}</div>`;
+function showError(msg, sample){
+  const d = document.createElement('div');
+  d.className = 'error-box';
+  d.textContent = msg;
+  if(sample){
+    const s = document.createElement('span');
+    s.style.cssText = 'font-size:11px; opacity:0.8; direction:ltr; unicode-bidi:plaintext; display:block; margin-top:6px;';
+    s.textContent = 'أول سطر لقيته: ' + sample;
+    d.appendChild(document.createElement('br'));
+    d.appendChild(s);
+  }
+  errorBox.replaceChildren(d);
 }
 
 async function handleFile(file){
@@ -3234,10 +3249,7 @@ function renderChat(text){
   if(messages.length === 0){
     const sampleLine = text.split(/\r?\n/).find(l => l.trim()) || '';
     const sample = sampleLine.length > 80 ? sampleLine.slice(0, 80) + '…' : sampleLine;
-    showError(
-      'مقدرتش أفهم شكل الملف ده. تأكد إنه ملف نصي مصدّر من واتساب.' +
-      (sample ? `<br><span style="font-size:11px; opacity:0.8; direction:ltr; unicode-bidi:plaintext; display:block; margin-top:6px;">أول سطر لقيته: ${escapeHtml(sample)}</span>` : '')
-    );
+    showError('مقدرتش أفهم شكل الملف ده. تأكد إنه ملف نصي مصدّر من واتساب.', sample || null);
     dropZone.style.display = '';
     loadingState.style.display = 'none';
     return;
@@ -3580,6 +3592,8 @@ function linkify(escapedText){
     }
     let href = core;
     if(!/^https?:\/\//i.test(href)) href = 'https://' + href;
+    if(!/^https?:\/\//i.test(href)) return match;
+    href = href.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     return `<a href="${href}" target="_blank" rel="noopener noreferrer">${core}</a>${trail}`;
   });
 }
@@ -3641,7 +3655,7 @@ function highlightText(escapedContent, q){
 function escapeHtml(str){
   const div = document.createElement('div');
   div.textContent = str;
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // If this file was produced by "نسخة متكاملة" export, it carries its data
