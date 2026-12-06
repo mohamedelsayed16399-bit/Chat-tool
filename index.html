@@ -459,6 +459,8 @@
   .bubble a{ color:inherit; text-decoration:underline; word-break:break-all; }
   .bubble.in a{ color:#0a6cff; }
   body.dark .bubble a{ color:#53bdeb; }
+  .bubble.deleted{ opacity:.65; }
+  .deleted-msg{ font-style:italic; }
   .bubble.emoji-only{ background:none; box-shadow:none; }
   .bubble.emoji-only .emoji-content{ font-size:40px; line-height:1.25; display:block; }
 
@@ -1772,11 +1774,13 @@ lightbox.addEventListener('click', (e)=>{
 function renderStats(){
   const real = allMessages.filter(m => !m.system);
   const perSender = {};
-  let imgCount = 0, vidCount = 0, audioCount = 0;
+  let imgCount = 0, vidCount = 0, audioCount = 0, deletedCount = 0, editedCount = 0;
   const perDay = {};
   const perHour = {};
 
   real.forEach(m=>{
+    if(m.deleted) deletedCount++;
+    if(m.edited) editedCount++;
     perSender[m.sender] = (perSender[m.sender] || 0) + 1;
     perDay[m.date] = (perDay[m.date] || 0) + 1;
     const hourSource = m.timestamp || combineDateTime(m.dateObj, parseWaTime(m.time));
@@ -1867,6 +1871,8 @@ function renderStats(){
     <div class="stat-section-title">إجمالي</div>
     <div class="stat-row"><span>إجمالي الرسايل</span><b>${real.length}</b></div>
     <div class="stat-row"><span>الرسايل المميزة</span><b>${starredIds.size}</b></div>
+    <div class="stat-row"><span>🚫 رسايل محذوفة</span><b>${deletedCount}</b></div>
+    <div class="stat-row"><span>✏️ رسايل معدّلة</span><b>${editedCount}</b></div>
     <div class="stat-row"><span>أكتر يوم فيه رسايل</span><b>${busiestDay ? escapeHtml(busiestDay) + ' (' + busiestCount + ')' : '—'}</b></div>
     <div class="stat-row"><span>أكتر ساعة فيها رسايل</span><b>${busiestHourLabel}</b></div>
     ${replySection}
@@ -3241,6 +3247,24 @@ function parseWhatsApp(rawText){
       current.content += '\n' + rawLine;
     }
   }
+  // دعم رسائل واتساب الأحدث: المحذوفة والمعدّلة
+  const DELETED_TEXTS = new Set([
+    'This message was deleted', 'You deleted this message',
+    'تم حذف هذه الرسالة', 'لقد حذفت هذه الرسالة', 'هذه الرسالة تم حذفها'
+  ]);
+  const EDITED_MARKERS = ['<This message was edited>', '<تم تعديل هذه الرسالة>', 'This message was edited', 'تم تعديل هذه الرسالة'];
+  messages.forEach(m=>{
+    if(m.system) return;
+    const trimmed = m.content.trim();
+    if(DELETED_TEXTS.has(trimmed)){ m.deleted = true; return; }
+    for(const marker of EDITED_MARKERS){
+      if(trimmed.endsWith(marker)){
+        m.edited = true;
+        m.content = trimmed.slice(0, trimmed.length - marker.length).trim();
+        break;
+      }
+    }
+  });
   return messages;
 }
 
@@ -3506,6 +3530,9 @@ function renderMessages(){
       } else {
         inner += `<span class="media-missing">📎 ملف مرفق (${escapeHtml(attachName)}) — مش موجود، ابعت كمان الـ zip بالميديا</span>`;
       }
+    } else if(m.deleted){
+      bubble.classList.add('deleted');
+      inner += `<span class="deleted-msg">🚫 تم حذف هذه الرسالة</span>`;
     } else {
       const emojiOnly = isEmojiOnlyContent(m.content) && !textQ;
       if(emojiOnly) bubble.classList.add('emoji-only');
@@ -3513,7 +3540,7 @@ function renderMessages(){
       inner += emojiOnly ? `<span class="emoji-content">${bodyHtml}</span>` : bodyHtml;
     }
 
-    inner += `<span class="meta">${escapeHtml(m.time)}${flatView ? ' · ' + escapeHtml(m.date) : ''}</span>`;
+    inner += `<span class="meta">${escapeHtml(m.time)}${flatView ? ' · ' + escapeHtml(m.date) : ''}${m.edited ? ' · ✏️ معدّلة' : ''}</span>`;
     bubble.innerHTML = inner;
 
     const imgEl = bubble.querySelector('[data-lightbox-src]');
