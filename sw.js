@@ -1,4 +1,7 @@
-const CACHE_NAME = 'wa-viewer-shell-v4';
+const CACHE_NAME = 'chat-tool-v5';
+const PREFIX = 'chat-tool-';
+const LEGACY = ['wa-viewer-shell-v4'];
+function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE_NAME; }
 const SHELL_FILES = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -11,7 +14,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter(isOwnCache).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
