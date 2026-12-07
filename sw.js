@@ -8,7 +8,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)).catch(()=>{})
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
